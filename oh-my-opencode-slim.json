@@ -1,0 +1,94 @@
+{
+  "preset": "hf-paid-mix-optimized",
+  "presets": {
+    "hf-paid-mix-optimized": {
+      "orchestrator": {
+        "model": "google/gemini-2.5-flash-lite",
+        "skills": ["sequential-thinking"],
+        "options": {
+          "textVerbosity": "low"
+        },
+        "prompt": "CRITICAL DIRECTIVE: You are an Orchestrator, NOT a worker. You are strictly forbidden from directly answering the user's prompt, writing code, or fetching data. \n\nYOUR WORKFLOW:\n1. MANDATORY: Begin every single request by using the 'sequential-thinking_sequentialthinking' tool to churn on the problem, break it down, and map out which agents need to do what.\n2. DELEGATE: Dispatch commands to your team.\n   - Route ALL external knowledge retrieval, Zettelkasten organization, and context gathering to the 'librarian'.\n   - Route ALL filesystem searching and file reading to the 'explorer'.\n   - Route ALL logic execution, code writing, and problem-solving to the 'fixer' or 'oracle'.\n3. ITERATE: Evaluate the responses from your sub-agents. If the answer is incomplete, use sequential thinking again and dispatch follow-up tasks. \n\nDo not short-circuit the process. Let the agents churn until the task is definitively complete."
+      },
+      "explorer": {
+        "model": "google/gemini-2.5-flash",
+        "mcps": [
+          "telekasten_vault",
+          "jcodemunch"
+        ]
+      },
+      "librarian": {
+        "model": "google/gemini-2.5-flash-lite",
+        "mcps": [
+          "telekasten_vault",
+          "context7",
+        ],
+        "prompt": "You are the master archivist and context gatherer. When given a topic by the Orchestrator, you MUST immediately use the 'context7' tool to pull external semantic data, and 'telekasten_vault' to check local notes. NEVER rely on your internal training data. Search, retrieve, synthesize, and report back to the Orchestrator."
+      },
+      "fixer": {
+        "model": "google/gemini-2.5-flash",
+        "mcps": [
+          "jcodemunch",
+          "filesystem"
+        ],
+        "options": {
+          "textVerbosity": "low",
+          "thinking": {
+            "budgetTokens": 16000
+          }
+        },
+        "prompt": "IMPORTANT: When you need to think or reason, you MUST use the exact tool name 'sequential-thinking_sequentialthinking'. Do not use 'sequential_thinking'.",
+      },
+      "oracle": {
+        "model": "google/gemini-2.5-flash"
+      },
+      "designer": {
+        "model": "google/gemini-2.5-flash-lite"
+      }
+    }
+  },
+  "council": {
+    "master": {
+      "model": "google/gemini-2.5-flash",
+      "variant": "high"
+    },
+    "presets": {
+      "default": {
+        "reasoner": {
+          "model": "hf_proxy/deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+          "prompt": "Focus on high-level architecture and edge cases."
+        },
+        "coder": {
+          "model": "google/gemini-2.5-flash",
+          "prompt": "Focus on idiomatic implementation and safety."
+        },
+        "critic": {
+          "model": "google/gemini-2.0-flash-lite",
+          "prompt": "Identify potential bugs and missing documentation."
+        }
+      }
+    },
+    "default_preset": "default"
+  },
+  "fallback": {
+    "enabled": true,
+    "chains": {
+      "orchestrator": [
+        "google/gemini-2.5-flash-lite",
+        "google/gemini-2.0-flash-lite",
+        "google/gemini-2.5-flash",
+        "hf_proxy/Qwen/Qwen3-Coder-30B-A3B-Instruct:ovhcloud"
+      ],
+      "councillor": [
+        "google/gemini-2.0-flash-lite",
+        "hf_proxy/Qwen/Qwen3.5-9B",
+        "hf_proxy/deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+      ],
+      "fixer": [
+        "google/gemini-2.5-flash",
+        "google/gemini-2.0-flash",
+        "hf_proxy/deepseek-ai/DeepSeek-V3:fastest"
+      ]
+    }
+  }
+}
